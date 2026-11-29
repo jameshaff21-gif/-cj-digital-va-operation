@@ -353,7 +353,7 @@ async function loadBuyerScheduleCalendar(){
   sb.from('attendance').select('work_date,clock_in,clock_out,shift_id,r43_sync_enabled,r43_end_synced_at').eq('staff_id',currentUser.id).gte('work_date',from).lte('work_date',to)
  ]);
  buyerCalendarOptions=shifts||[];buyerCalendarShifts=buyerCalendarOptions.filter(x=>x.effective_date>=from&&x.effective_date<=to);
- buyerCalendarDaysOff=new Set((offs||[]).map(x=>x.work_date));buyerCalendarAssignments=new Map((entries||[]).map(x=>[x.work_date,x]));buyerCalendarAttendance=new Map((attendanceRows||[]).map(x=>[x.work_date,x]));renderBuyerScheduleCalendar();
+ buyerCalendarDaysOff=new Set((offs||[]).map(x=>x.work_date));buyerCalendarAssignments=new Map((entries||[]).map(x=>[x.work_date,x]));buyerCalendarAttendance=new Map();for(const a of attendanceRows||[]){const prev=buyerCalendarAttendance.get(a.work_date);const priority=x=>!x.clock_out?2:(x.r43_sync_enabled&&!x.r43_end_synced_at?1:0);if(!prev||priority(a)>priority(prev)||(priority(a)===priority(prev)&&Date.parse(a.clock_in)>Date.parse(prev.clock_in)))buyerCalendarAttendance.set(a.work_date,a);}renderBuyerScheduleCalendar();
  if(shiftErr)showMsg('buyerCalendarMsg','Could not load your shift options: '+shiftErr.message,true);
  else if(offErr)showMsg('buyerCalendarMsg','Could not load day-off preferences: '+offErr.message,true);
  else if(entryErr)showMsg('buyerCalendarMsg','Run the calendar shift setup SQL before saving selected shifts: '+entryErr.message,true);
