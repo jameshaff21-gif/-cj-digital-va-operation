@@ -95,7 +95,7 @@ main.layout { padding-bottom:48px; }
     <div id="buyerManualOTSummary" class="card" style="margin-top:14px" hidden><div class="sub" id="buyerManualOTLabel">TOTAL OVERTIME HOURS</div><div class="big" id="buyerManualOTTotal"></div></div>
     <div id="buyerCalendarMsg" class="status" aria-live="polite"></div>
    </section>
-   <section class="card"><h3>My order submission history</h3><p class="sub">Every successful submission is recorded with its date and submission time.</p><div class="tablewrap"><table><thead><tr><th>DATE</th><th>FULFILLED ORDERS</th><th>SHIFT</th><th>SUBMITTED AT</th><th>PROOF</th></tr></thead><tbody id="buyerOrderHistoryRows"><tr><td colspan="5" class="muted">Loading your submissions…</td></tr></tbody></table></div></section>
+   <section class="card"><h3>My order submission history</h3><p class="sub">Every successful submission is recorded with its date and submission time.</p><div class="tablewrap"><table><thead><tr><th>DATE</th><th>FULFILLED ORDERS</th><th>SHIFT</th><th>SUBMITTED AT</th><th>PROOF</th></tr></thead><tbody id="buyerOrderHistoryRows"><tr><td colspan="5" class="muted">Loading your submissions…</td></tr></tbody></table></div><div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:12px"><span id="buyerOrderPageLabel" class="muted" aria-live="polite"></span><button type="button" class="btn" id="buyerOrderPrev" disabled>Previous</button><button type="button" class="btn" id="buyerOrderNext" disabled>Next</button></div></section>
 
 
   </section>
@@ -387,16 +387,29 @@ $('buyerSaveShift').addEventListener('click',saveBuyerCalendarShift);$('buyerTog
 
 const escHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayPHT=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-async function loadBuyerOrderHistory(){
+let buyerOrderPage=0,buyerOrderRequest=0;
+async function loadBuyerOrderHistory(page=0){
+ const request=++buyerOrderRequest, owner=currentUser.id;
+ page=Math.max(0,Number.isInteger(page)?page:0);
+ const prev=$('buyerOrderPrev'),next=$('buyerOrderNext'),label=$('buyerOrderPageLabel');
+ prev.disabled=next.disabled=true;
  const body=$('buyerOrderHistoryRows');
- const {data,error}=await sb.from('order_submissions').select('id,reference_date,fulfilled_count,notes,proof_paths,shift_id,created_at').eq('staff_id',currentUser.id).order('reference_date',{ascending:false}).order('created_at',{ascending:false}).limit(300);
+ const {data,error}=await sb.from('order_submissions').select('id,reference_date,fulfilled_count,notes,proof_paths,shift_id,created_at').eq('staff_id',currentUser.id).order('reference_date',{ascending:false}).order('created_at',{ascending:false}).order('id',{ascending:false}).range(page*5,page*5+5);
+ if(request!==buyerOrderRequest||currentUser?.id!==owner)return;
  if(error){body.innerHTML=`<tr><td colspan="5">${escHtml(error.message)}</td></tr>`;return;}
- const rows=data||[];
+ const all=data||[];
+ if(!all.length&&page>0)return loadBuyerOrderHistory(page-1);
+ const rows=all.slice(0,5);
  const shiftIds=[...new Set(rows.map(r=>r.shift_id).filter(Boolean))];
  let shifts=[];
  if(shiftIds.length){const result=await sb.from('shifts').select('id,shift_name').in('id',shiftIds);shifts=result.data||[];}
+ if(request!==buyerOrderRequest||currentUser?.id!==owner)return;
+ buyerOrderPage=page;prev.disabled=page===0;next.disabled=all.length<=5;label.textContent=rows.length?`Showing ${page*5+1}–${page*5+rows.length}`:'No submissions';
  body.innerHTML=rows.map(r=>{const shift=shifts.find(x=>x.id===r.shift_id)?.shift_name||r.notes||'—';const submitted=r.created_at?new Date(r.created_at).toLocaleString('en-PH',{timeZone:'Asia/Manila',hour12:true}):'—';const proof=(r.proof_paths||[]).length;return `<tr><td>${escHtml(r.reference_date||'—')}</td><td><b>${Number(r.fulfilled_count||0)}</b></td><td>${escHtml(shift)}</td><td>${escHtml(submitted)}</td><td>${proof?`<button class="btn" type="button" onclick="viewOrderProof('${r.id}')">View ${proof} photo(s)</button>`:'—'}</td></tr>`;}).join('')||'<tr><td colspan="5" class="muted">No order submissions yet.</td></tr>';
 }
+
+$('buyerOrderPrev').addEventListener('click',()=>loadBuyerOrderHistory(buyerOrderPage-1));
+$('buyerOrderNext').addEventListener('click',()=>loadBuyerOrderHistory(buyerOrderPage+1));
 
 let shiftHistoryVersion=0;
 async function loadShiftHistory(){
