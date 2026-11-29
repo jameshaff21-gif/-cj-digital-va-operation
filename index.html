@@ -62,6 +62,18 @@ body{background:radial-gradient(ellipse at top right,#203337 0%,transparent 45%)
 #buyerScheduleGrid button.buyer-day{background:linear-gradient(145deg,#223135,#192629);border-color:#405359}#buyerScheduleGrid button.buyer-day.work,#buyerScheduleGrid button.buyer-day.started{background:linear-gradient(145deg,#194b37,#15362d)!important;border-color:#319d6b!important}#buyerScheduleGrid button.buyer-day.off{background:linear-gradient(145deg,#3b4446,#2c3538);border-color:#647477}#buyerScheduleGrid button.buyer-day .state{color:#c1d6d3}#buyerScheduleGrid button.buyer-day .num{color:#f0f6f5}#buyerScheduleGrid .today-tag{color:#dce987}#buyerScheduleGrid button.today{outline-color:#25b5da}#buyerScheduleGrid button[aria-pressed="true"],#managerCalendarPreview button[aria-pressed="true"]{outline-color:#c9dd65;box-shadow:0 0 12px #c9dd6540}#buyerScheduleGrid button[aria-pressed="true"]::after,#managerCalendarPreview button[aria-pressed="true"]::after{color:#dce987}#buyerScheduleGrid button:focus-visible,#managerCalendarPreview button:focus-visible{outline-color:#25b5da}@media(hover:hover) and (pointer:fine){#buyerScheduleGrid button[data-date]:hover,#managerCalendarPreview button:hover{border-color:#c9dd65!important}}#buyerScheduleCalendarCard .buyer-calendar-foot{border-color:#34474b}.buyer-legend .today-key{background:#25b5da}
 .r4387-dialog,dialog{background:#192427!important;border-color:#405359!important;color:#f0f6f5!important}.r4387-dialog p,.r4387-dialog label{color:#b8cece}.r4387-dialog .r4387-stats,.r4387-dialog textarea{background:#131e21;border-color:#405359}.r4387-dialog button:not(.r4387-danger){background:#263639;border-color:#405359;color:#f0f6f5}.r4387-dialog textarea:focus,.r4387-dialog button:focus-visible{outline-color:#25b5da}
 </style>
+<style id="r4392-global-hover">
+:where(button,a[href],summary,[role="button"],[role="tab"],input,select,textarea){transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,filter .18s ease,transform .18s ease;}
+@media (hover:hover) and (pointer:fine){
+:is(button,a[href],summary,[role="button"],[role="tab"]):not(:disabled):not([aria-disabled="true"]):hover{filter:brightness(1.12);box-shadow:0 3px 12px #c9dd6526;transform:translateY(-1px);cursor:pointer;}
+#buyerScheduleGrid button.buyer-day:not(:disabled):hover{filter:brightness(1.15);box-shadow:0 0 0 2px #c9dd6580,0 5px 14px #0004;transform:translateY(-2px);}
+:is(input,select,textarea):not(:disabled):not([readonly]):hover{border-color:#25b5da!important;box-shadow:0 0 0 2px #25b5da22;}
+label:has(input:is([type="checkbox"],[type="radio"]):not(:disabled)):hover{color:#c9dd65;cursor:pointer;}
+tbody tr:hover>td{background-color:#25b5da0d;}
+}
+:is(button,a[href],summary,[role="button"],[role="tab"],input,select,textarea):not(:disabled):not([aria-disabled="true"]):focus-visible{outline:2px solid #25b5da;outline-offset:2px;}
+@media(prefers-reduced-motion:reduce){:is(button,a[href],summary,[role="button"],[role="tab"],input,select,textarea){transition:none!important;animation:none!important;transform:none!important;}}
+</style>
 </head>
 <body>
 <section id="loginView" class="login">
