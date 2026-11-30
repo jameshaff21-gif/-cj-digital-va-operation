@@ -297,7 +297,7 @@ async function loadBuyerBaseline(){
 async function showShiftStartGate(){
  if(profile?.role!=='buyer')return;
  const gate=$('shiftStartGate');gate.dataset.active='checking';gate.style.display='flex';$('gateStartBtn').disabled=true;$('gateError').textContent='Checking your shift…';
- const sel=$('gateShiftSelect');sel.innerHTML='<option value="">Choose your shift</option><option value="05:00|13:00">5:00 AM – 1:00 PM</option><option value="06:00|13:00">6:00 AM – 1:00 PM</option><option value="13:00|21:00">1:00 PM – 9:00 PM</option><option value="21:00|05:00">9:00 PM – 5:00 AM</option><option value="custom">Custom Shift</option>'; $('gateScheduleCustom').style.display='none';$('gateScheduleStart').value='';$('gateScheduleEnd').value='';
+ const sel=$('gateShiftSelect');sel.innerHTML='<option value="">Choose your shift</option><option value="05:00|13:00">5:00 AM – 2:00 PM</option><option value="06:00|13:00">6:00 AM – 1:00 PM</option><option value="13:00|21:00">1:00 PM – 9:00 PM</option><option value="21:00|05:00">9:00 PM – 5:00 AM</option><option value="custom">Custom Shift</option>'; $('gateScheduleCustom').style.display='none';$('gateScheduleStart').value='';$('gateScheduleEnd').value='';
  const {data:active,error:activeError}=await sb.from('attendance').select('id,shift_id,clock_in').eq('staff_id',currentUser.id).is('clock_out',null).order('clock_in',{ascending:false}).limit(1).maybeSingle();
  if(activeError)throw new Error('Could not check your active shift: '+activeError.message);
  if(active){gate.dataset.active='yes';$('gateBaselineWrap').style.display='none';$('gateStartBtn').disabled=true;$('gateError').textContent='Your shift is already running. Close this window to continue, or use Shift End on your dashboard.';return;}
