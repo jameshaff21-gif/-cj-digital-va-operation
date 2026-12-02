@@ -573,7 +573,8 @@ async function loadBuyerShiftRanking(){
  if(gErr){graph.innerHTML=`<div class="ranking-empty">Group rankings unavailable. Ask the Manager to run the group setup SQL. (${escHtml(gErr.message)})</div>`;tbody.innerHTML='<tr><td colspan="4">Group setup is required.</td></tr>';return;}
  const date=todayPHT(), uid=currentUser?.id, request=++r483GroupRequest;
  const order=["13:00|21:00","05:00|13:00","21:00|05:00"];
- const periods=(groups||[]).map(g=>({g,shift:r483Shift(g.name)})).filter(x=>order.includes(x.shift)).sort((a,b)=>order.indexOf(a.shift)-order.indexOf(b.shift)).map(({g,shift})=>({g,p:r482Period(shift)}));
+ const labels={"13:00|21:00":"1:00PM - 9:00PM SHIFTS","05:00|13:00":"5:AM - 1:00PM SHIFTS","21:00|05:00":"9:PM - 5:00AM SHIFTS"};
+ const periods=order.flatMap(shift=>{const matches=(groups||[]).filter(g=>r483Shift(g.name)===shift);return (matches.length?matches:[{id:null,name:labels[shift]}]).map(g=>({g,p:r482Period(shift)}));});
  const dates=[...new Set(periods.map(x=>x.p.date))];
  const results=await Promise.all(dates.map(async d=>[d,await sb.rpc('daily_group_rankings_r24',{p_date:d})]));
  if(request!==r483GroupRequest||currentUser?.id!==uid)return;
@@ -581,7 +582,7 @@ async function loadBuyerShiftRanking(){
  const byDate=new Map(results.map(([d,r])=>[d,r.data||[]]));
  await av474Load();if(request!==r483GroupRequest||currentUser?.id!==uid)return;
  const groupRows=[];let myRank='—',myGroup='',myCount=0,myDate='';
- for(const {g,p} of periods){const ranked=(byDate.get(p.date)||[]).filter(m=>m.group_id===g.id).map(m=>({id:m.staff_id,name:m.full_name||'Buyer',count:Number(m.fulfilled_count||0)})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));let last=-1,rank=0;ranked.forEach((r,i)=>{if(r.count!==last)rank=i+1;last=r.count;r.rank=rank;if(r.id===uid){myRank=r.count>0?rank:'—';myGroup=g.name;myCount=r.count;myDate=p.date;}});groupRows.push({group:g.name,ranked,period:p});}
+ for(const {g,p} of periods){const ranked=(byDate.get(p.date)||[]).filter(m=>g.id!==null&&m.group_id===g.id).map(m=>({id:m.staff_id,name:m.full_name||'Buyer',count:Number(m.fulfilled_count||0)})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));let last=-1,rank=0;ranked.forEach((r,i)=>{if(r.count!==last)rank=i+1;last=r.count;r.rank=rank;if(r.id===uid){myRank=r.count>0?rank:'—';myGroup=g.name;myCount=r.count;myDate=p.date;}});groupRows.push({group:g.name,ranked,period:p});}
  const medal=(rank,count)=>count>0?(['','🥇','🥈','🥉'][rank]||''):'';
  const medalColor=(rank,count)=>medal(rank,count)?(['','#eab54c','#b8c5d6','#c58a56'][rank]):'';
  const myMedal=medal(myRank,myCount);
