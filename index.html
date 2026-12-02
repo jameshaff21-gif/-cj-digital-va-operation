@@ -583,13 +583,28 @@ async function loadBuyerShiftRanking(){
  await av474Load();if(request!==r483GroupRequest||currentUser?.id!==uid)return;
  const groupRows=[];let myRank='—',myGroup='',myCount=0,myDate='';
  for(const {g,p} of periods){const ranked=(byDate.get(p.date)||[]).filter(m=>g.id!==null&&m.group_id===g.id).map(m=>({id:m.staff_id,name:m.full_name||'Buyer',count:Number(m.fulfilled_count||0)})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));let last=-1,rank=0;ranked.forEach((r,i)=>{if(r.count!==last)rank=i+1;last=r.count;r.rank=rank;if(r.id===uid){myRank=r.count>0?rank:'—';myGroup=g.name;myCount=r.count;myDate=p.date;}});groupRows.push({group:g.name,ranked,period:p});}
+ // R49.1: read-only team status; never infer absence from a failed lookup.
+ const statusDates=[...new Set(groupRows.map(g=>g.period.date))].sort();
+ const [teamResult,absenceResult]=await Promise.all([sb.rpc('r41_team_schedule',{p_from:statusDates[0],p_to:statusDates[statusDates.length-1]}),sb.rpc('r35_list')]);
+ if(request!==r483GroupRequest||currentUser?.id!==uid)return;
+ const team=teamResult.data, absences=absenceResult.data?.absences||[];
+ for(const g of groupRows){const shift=r483Shift(g.group);const [start,end]=shift.split('|');const startAt=Date.parse(g.period.date+'T'+start+':00+08:00');const endAt=Date.parse((end<=start?r47Date(g.period.date,1):g.period.date)+'T'+end+':00+08:00');for(const r of g.ranked){
+ const same=x=>x.id===r.id&&x.date===g.period.date;
+ const attendance=(team?.attendance||[]).filter(same);
+ const absent=absences.some(x=>x.staff_id===r.id&&x.work_date===g.period.date&&x.status==='approved');
+ const off=(team?.offs||[]).some(same);
+ const known=!teamResult.error&&Array.isArray(team?.staff)&&Array.isArray(team?.attendance)&&Array.isArray(team?.offs)&&team.staff.some(x=>x.id===r.id);
+ r.status=r.count>0?'':attendance.some(x=>x.active)?'ON DUTY':attendance.some(x=>x.done)?'0 ORDERS':absent?'ABSENT':off?'DAY OFF':!known?'STATUS UNAVAILABLE':Date.now()<endAt?'PENDING':'DAY OFF';
+ }}
+ const statusColor=t=>({'ON DUTY':'#79e2bd','ABSENT':'#f87171','PENDING':'#eac65c'}[t]||'#aab8bf');
+ const statusBadge=t=>`<span style="display:block;text-align:center;font-size:11px;font-weight:700;color:${statusColor(t)};background:#26343a;border-radius:5px;padding:3px">${t}</span>`;
  const medal=(rank,count)=>count>0?(['','🥇','🥈','🥉'][rank]||''):'';
  const medalColor=(rank,count)=>medal(rank,count)?(['','#eab54c','#b8c5d6','#c58a56'][rank]):'';
  const myMedal=medal(myRank,myCount);
  $('buyerShiftRank').textContent=myRank==='—'?'—':`${myMedal?myMedal+' ':''}#${myRank}${myMedal?' — '+['','Gold','Silver','Bronze'][myRank]:''}`;$('buyerShiftRank').style.color=medalColor(myRank,myCount);$('buyerShiftRankNote').textContent=myGroup?`${myGroup} · ${myCount} orders · ${myDate}`:'You are not assigned to a group';
  $('buyerRankingShiftLabel').textContent=`Completed shift orders · shift-specific refresh · Philippine time`;
- graph.innerHTML=groupRows.map(g=>`<div style="margin:10px 0 18px"><h3>🏆 ${escHtml(g.group)} <span class="small muted">· ${g.ranked.reduce((sum,r)=>sum+r.count,0)} orders</span></h3><p class="small muted">${g.period.date} · <span data-r483-cutoff="${g.period.cutoff}">Next refresh in ${r482Countdown(g.period.cutoff-Date.now())}</span> · PHT</p>${g.ranked.length?g.ranked.map(r=>`<div class="ranking-item ${r.id===currentUser.id?'mine':''}"><div class="ranking-name">${medal(r.rank,r.count)||(r.count>0?r.rank+'.':'—')} ${av474Img(r.id,true)}${escHtml(r.name)}${r.id===currentUser.id?' (You)':''}</div><div class="ranking-track"><div class="ranking-fill" style="${medalColor(r.rank,r.count)?'background:'+medalColor(r.rank,r.count)+';':''}width:${Math.max(0,r.count/(Math.max(1,...g.ranked.map(x=>x.count)))*100)}%"></div></div><div class="ranking-count">${r.count}</div></div>`).join(''):'<div class="ranking-empty">No buyers assigned yet.</div>'}</div>`).join('')||'<div class="ranking-empty">No groups have been created yet.</div>';
- tbody.innerHTML=groupRows.flatMap(g=>g.ranked.map(r=>`<tr${r.id===currentUser.id?' style="background:#183c36"':''}><td>${escHtml(g.group)}</td><td>${medal(r.rank,r.count)} ${r.rank}</td><td>${av474Img(r.id,true)}${escHtml(r.name)}${r.id===currentUser.id?' (You)':''}</td><td><b>${r.count}</b></td></tr>`)).join('')||'<tr><td colspan="4" class="muted">No group members yet.</td></tr>';
+ graph.innerHTML=groupRows.map(g=>`<div style="margin:10px 0 18px"><h3>🏆 ${escHtml(g.group)} <span class="small muted">· ${g.ranked.reduce((sum,r)=>sum+r.count,0)} orders</span></h3><p class="small muted">${g.period.date} · <span data-r483-cutoff="${g.period.cutoff}">Next refresh in ${r482Countdown(g.period.cutoff-Date.now())}</span> · PHT</p>${g.ranked.length?g.ranked.map(r=>`<div class="ranking-item ${r.id===currentUser.id?'mine':''}"><div class="ranking-name">${medal(r.rank,r.count)||(r.count>0?r.rank+'.':'—')} ${av474Img(r.id,true)}${escHtml(r.name)}${r.id===currentUser.id?' (You)':''}</div>${r.status?statusBadge(r.status):`<div class="ranking-track"><div class="ranking-fill" style="${medalColor(r.rank,r.count)?'background:'+medalColor(r.rank,r.count)+';':''}width:${Math.max(0,r.count/(Math.max(1,...g.ranked.map(x=>x.count)))*100)}%"></div></div>`}<div class="ranking-count">${r.count}</div></div>`).join(''):'<div class="ranking-empty">No buyers assigned yet.</div>'}</div>`).join('')||'<div class="ranking-empty">No groups have been created yet.</div>';
+ tbody.innerHTML=groupRows.flatMap(g=>g.ranked.map(r=>`<tr${r.id===currentUser.id?' style="background:#183c36"':''}><td>${escHtml(g.group)}</td><td>${r.count>0?medal(r.rank,r.count)+' '+r.rank:'—'}</td><td>${av474Img(r.id,true)}${escHtml(r.name)}${r.id===currentUser.id?' (You)':''}</td><td><b>${r.status||r.count}</b></td></tr>`)).join('')||'<tr><td colspan="4" class="muted">No group members yet.</td></tr>';
 }
 async function loadManagerGroups(){
  const host=$('managerGroupsList');if(!host)return;const [{data:groups,error:gErr},{data:staff,error:sErr},{data:members,error:mErr}]=await Promise.all([
@@ -865,9 +880,9 @@ $('r478Particles').innerHTML=Array.from({length:22},(_,i)=>`<i class="r478Partic
 setInterval(()=>r478Refresh(),30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)r478Refresh()});
 </script>
 <script>
-// R48.9: daily group refresh helpers only.
+// R49: all daily group display periods roll over at 21:00 PHT.
 function r482Period(shift,now=Date.now()){
- const local=new Date(now+28800000).toISOString(),d=local.slice(0,10),clock=local.slice(11,16),cut=shift==='21:00|05:00'?'05:00':'21:00';
+ const local=new Date(now+28800000).toISOString(),d=local.slice(0,10),clock=local.slice(11,16),cut='21:00';
  const date=clock<cut?r47Date(d,-1):d;
  return {date,cutoff:Date.parse(r47Date(date,1)+'T'+cut+':00+08:00')};
 }
